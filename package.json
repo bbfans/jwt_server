@@ -1,0 +1,42 @@
+{
+  "name": "jwt-oauth2-learning-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypeScript + SQLite JWT/OAuth2 learning project",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bbfans/jwt_server.git"
+  },
+  "keywords": [
+    "jwt",
+    "oauth2",
+    "pkce",
+    "typescript",
+    "sqlite"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "keys:generate": "node scripts/generate-demo-keys.mjs",
+    "predev": "npm run keys:generate",
+    "dev": "tsx watch src/server.ts",
+    "prestart": "npm run build",
+    "start": "node scripts/start.mjs",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "jose": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

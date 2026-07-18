@@ -1,0 +1,49 @@
+{
+  "interactiveLogin": true,
+  "loginPagePath": "/app/login/login.zh.html",
+  "rotateRefreshToken": true,
+  "httpServer": "NettyWrapper",
+  "tokenProvider": {
+    "keyProvider": {
+      "algorithm": "RS256"
+    }
+  },
+  "tokenCallbacks": [
+    {
+      "issuerId": "default",
+      "tokenExpiry": 300,
+      "requestMappings": [
+        {
+          "requestParam": "grant_type",
+          "match": "client_credentials",
+          "claims": {
+            "sub": "${clientId}",
+            "aud": ["learning-api"],
+            "scope": "${scope}",
+            "grant_type": "client_credentials"
+          }
+        },
+        {
+          "requestParam": "grant_type",
+          "match": "authorization_code",
+          "claims": {
+            "sub": "mock-user",
+            "aud": ["learning-api"],
+            "scope": "messages:read offline_access",
+            "grant_type": "authorization_code"
+          }
+        },
+        {
+          "requestParam": "grant_type",
+          "match": "refresh_token",
+          "claims": {
+            "sub": "mock-user",
+            "aud": ["learning-api"],
+            "scope": "messages:read",
+            "grant_type": "refresh_token"
+          }
+        }
+      ]
+    }
+  ]
+}

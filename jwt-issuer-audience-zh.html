@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JWT 中文速查：issuer / audience / subject 与常用声明</title>
+<style>
+  :root{--bg:#0b0e14;--panel:#13171f;--line:#21262d;--text:#c9d1d9;--sub:#8b949e;--brand:#58a6ff;--ok:#3fb950;--warn:#d29922;--err:#f85149;--chip:#1f8a70;--chip2:#8b5cf6}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(1200px 800px at 20% -10%,#111827,var(--bg));color:var(--text);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans SC",sans-serif}
+  a{color:var(--brand)}
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
+  h1{font-size:28px;margin:0 0 6px}
+  .lead{color:var(--sub);max-width:780px;margin:0 0 28px}
+  .panel{background:linear-gradient(180deg,#10141b,#0d1117);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0 22px}
+  .panel h2{font:700 16px/1.4 ui-sans-serif,system-ui,sans-serif;margin:0 0 12px;color:#e6edf3}
+  .kvs{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:start}
+  .k{color:#8b949e;font-weight:600;font-variant-caps:all-small-caps;letter-spacing:.08em}
+  .v{color:#cdd9e5}
+  code{background:#0d1117;border:1px solid #21262d;padding:1px 6px;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;color:#e6edf3;font-size:13px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;word-break:break-all}
+  table{width:100%;border-collapse:collapse;margin:10px 0}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:#8b949e;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;font-size:12px}
+  .tag.ok{background:rgba(63,185,80,.12);border-color:#238636;color:#3fb950}
+  .tag.warn{background:rgba(210,153,34,.12);border-color:#9e6a03;color:#d29922}
+  .tag.err{background:rgba(248,81,73,.12);border-color:#8a1c18;color:#f85149}
+  .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#161b22;padding:6px 10px;border-radius:12px;font-size:12px;color:#c9d1d9}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 10px var(--brand)}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.grid-2{grid-template-columns:1fr}.kvs{grid-template-columns:90px 1fr}}
+  textarea{width:100%;min-height:130px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:12px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .btn{border:1px solid #30363d;background:#161b22;color:#c9d1d9;padding:8px 12px;border-radius:10px;cursor:pointer}
+  .btn:hover{background:#1f242c}
+  .res{margin-top:10px}
+  .res .line{padding:8px 10px;border:1px solid #21262d;border-radius:10px;background:#0d1117;margin-top:8px}
+  .note{color:#8b949e;font-size:12px}
+  .callout{border-left:3px solid var(--chip);padding:8px 12px;background:#0c1f1b;border-radius:0 10px 10px 0;color:#c9d1d9;margin:8px 0}
+  .callout.red{border-color:var(--err);background:#1a0e0e}
+  .section{margin:6px 0 26px}
+  .section h3{font-size:18px;margin:16px 0 10px;color:#e6edf3}
+  ul.compact{margin:6px 0;padding-left:18px}
+  ul.compact li{margin:4px 0}
+  .mini{margin:0;color:#8b949e}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>JWT 中的 issuer / audience / subject 与常用声明</h1>
+  <p class="lead">这份文档把 JWT 最关键的身份类声明讲清楚：谁签发的、发给谁、主题是谁、什么时候生效 / 过期、怎么验签。适合在排查鉴权问题时快速对照。</p>
+
+  <div class="panel">
+    <h2>什么是 JWT</h2>
+    <p class="mini">JWT 是 RFC 7519 定义的紧凑、自包含令牌，常用来做跨域认证和微服务间授权。它由三部分组成：Header.Payload.Signature。Payload 里放的就是 claims。</p>
+    <p class="mini">中文别名很多：身份令牌、访问令牌、登录票据。严格来说只是一串“带签名的 JSON”。</p>
+  </div>
+
+  <div class="panel">
+    <h2>核心三个身份类 Claims</h2>
+    <div class="kvs">
+      <div class="k">iss</div>
+      <div class="v"><strong>Issuer，签发者。</strong>标识“这个 JWT 是谁签出来的”。<br/>常见写法：<code>"iss":"https://login.example.com"</code>、<code>"iss":"auth-service"</code>。校验时服务端通常会把它和预期签发方做硬匹配。</div>
+
+      <div class="k">sub</div>
+      <div class="v"><strong>Subject，主题。</strong>标识“这个 JWT 说的是谁”。通常是用户 ID、账号、设备 ID 等。<br/>常见写法：<code>"sub":"u_1024"</code>。注意：sub 是“令牌对应的主体”，不是“签发系统”。</div>
+
+      <div class="k">aud</div>
+      <div class="v"><strong>Audience，受众。</strong>标识“这个 JWT 预期给谁用”。<br/>常见写法：<code>"aud":"https://api.example.com"</code>、<code>"aud":"orders-service"</code>，也可以是字符串数组。<br/>用途：当一个 IdP 给多个服务签发令牌时，用 aud 防止“令牌错发”。</div>
+    </div>
+
+    <div class="callout" style="margin-top:12px">
+      简单记忆：iss 是“签发方是谁”，sub 是“令牌描述的主体是谁”，aud 是“令牌预期给哪个服务用”。三者几乎独立，分别校验。
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>其他常用 Claims</h2>
+    <table>
+      <tr><th>Claim</th><th>含义</th><th>典型值</th><th>注意点</th></tr>
+      <tr><td><code>exp</code></td><td>过期时间</td><td>Unix 时间戳，单位秒</td><td class="mini">必须校验；过期令牌应立即拒绝。</td></tr>
+      <tr><td><code>nbf</code></td><td>生效时间</td><td>Unix 时间戳，单位秒</td><td class="mini">通常在“未来某个时刻”生效，用于延迟生效令牌。</td></tr>
+      <tr><td><code>iat</code></td><td>签发时间</td><td>Unix 时间戳，单位秒</td><td class="mini">用于推算合理有效期，比如“不能签发于未来”。</td></tr>
+      <tr><td><code>jti</code></td><td>令牌唯一 ID</td><td>UUID / 随机串</td><td class="mini">做黑名单、去重、幂等控制时很有用。</td></tr>
+      <tr><td><code>scope</code>/<code>scp</code></td><td>授权范围</td><td>空格分隔字符串或数组</td><td class="mini">OAuth2 常用，不是 JWT 强制字段。</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>一段简化的 Payload 例子</h2>
+    <pre class="mono" style="margin:0">{
+  "iss": "https://login.example.com",
+  "sub": "u_1024",
+  "aud": ["https://api.example.com", "https://profile.example.com"],
+  "iat": 1717602900,
+  "nbf": 1717602900,
+  "exp": 1717606500,
+  "jti": "a7f3c2e0-1b4d-4a6b-8e2f-d00c3b5a9e11",
+  "role": "admin"
+}</pre>
+    <p class="mini" style="margin-top:8px">上面这个令牌表示：由 <code>login.example.com</code> 签发，描述用户 <code>u_1024</code>，预期给 API 和 Profile 服务使用，1 小时后过期。</p>
+  </div>
+
+  <div class="panel">
+    <h2>JWT 是怎么被验证的（流程级理解）</h2>
+    <ol class="compact">
+      <li><strong>解析结构：</strong>按 <code>Header.Payload.Signature</code> 三段切分，确保格式正确。</li>
+      <li><strong>验签：</strong>用 Header 里的算法和 Issuer 的公钥 / 共享密钥，重算签名并比对。签名不通过就直接拒绝。</li>
+      <li><strong>校验 claims：</strong>检查 <code>iss</code> 是否匹配预期签发方；<code>aud</code> 是否包含本服务；<code>exp/nbf/iat</code> 是否合理。</li>
+      <li><strong>权限判断：</strong>再按业务规则判断 <code>sub</code> 是否有权访问当前资源。</li>
+    </ol>
+    <div class="callout red">常见错误：先信任 payload 再验签。正确顺序是：格式 -> 验签 -> claims -> 权限。</div>
+  </div>
+
+  <div class="panel">
+    <h2>Node.js / Python 校验示例</h2>
+    <div class="grid-2">
+      <div>
+        <div class="badge"><span class="dot"></span>Node.js + jsonwebtoken</div>
+        <pre class="mono" style="margin-top:8px;font-size:12px">const jwt = require('jsonwebtoken');
+
+const token = 'ey...';
+
+jwt.verify(token, secret, {
+  issuer: 'https://login.example.com',
+  audience: 'https://api.example.com'
+}, (err, decoded) => {
+  if (err) return reject(err);
+  // decoded.sub 就是用户 ID
+});</pre>
+        <p class="mini">注意：jsonwebtoken 要求 aud 默认是字符串；如果是数组，需要额外处理。</p>
+      </div>
+      <div>
+        <div class="badge"><span class="dot" style="background:#8b5cf6;box-shadow:0 0 10px #8b5cf6"></span>Python + PyJWT</div>
+        <pre class="mono" style="margin-top:8px;font-size:12px">import jwt
+
+token = 'ey...'
+
+decoded = jwt.decode(
+    token,
+    options={"verify_signature": False}
+)
+print(decoded)
+
+payload = jwt.decode(
+    token,
+    key=public_key,
+    algorithms=["RS256"],
+    issuer="https://login.example.com",
+    audience="https://api.example.com"
+)</pre>
+        <p class="mini">PyJWT 的 <code>audience</code> 参数与 RFC 要求严格匹配；若是数组加 <code>audience=...</code> 即可。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>看花眼的相似概念对比</h2>
+    <table>
+      <tr><th>概念</th><th>常见中文叫法</th><th>一句话说明</th></tr>
+      <tr><td><code>iss</code></td><td>签发者、发行方</td><td class="mini">这个 token 是谁签出来的。</td></tr>
+      <tr><td><code>sub</code></td><td>主题、主体</td><td class="mini">这个 token 描述的是谁（用户/设备/租户）。</td></tr>
+      <tr><td><code>aud</code></td><td>受众、接收方</td><td class="mini">这个 token 是给哪个服务用的。</td></tr>
+      <tr><td><code>client_id</code></td><td>客户端 ID</td><td class="mini">OAuth2 概念，指能发起授权请求的应用程序；常作为 aud 的值，但不是 JWT 原生 claim。</td></tr>
+      <tr><td><code>resource</code></td><td>资源标识符</td><td class="mini">有些网关会把要访问的资源写成 aud，但不是标准。</td></tr>
+    </table>
+
+    <div class="callout" style="margin-top:10px">
+      为什么 StackOverflow 上会吵起来？因为同一个词“audience”在 OAuth2 / OIDC / JWT 中边界不完全相同。若只在 JWT 内部看，aud 就是预期接收服务；若放到 OAuth2 看，它更接近“这个 access token 可以用来访问哪个资源服务器”。
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>常见坑</h2>
+    <ul class="compact">
+      <li><strong>aud 是数组：</strong>一个令牌可以被多个服务使用，此时 aud 是字符串数组。校验方要判断“自己是否在数组里”，而不是把数组当字符串比较。</li>
+      <li><strong>aud 写成了 URL：</strong>很多示例用 <code>"aud":"https://api.example.com"</code>，但实际可以是服务名、client_id。保持一致即可。</li>
+      <li><strong>不验 aud：</strong>如果服务只验签名不校验 aud，那一个给别的服务发的令牌也可能被误接收。</li>
+      <li><strong>算法混淆：</strong>攻击者可尝试把 alg 改成 none 或弱算法。服务端必须白名单允许算法。</li>
+      <li><strong>把 secret 放前端：</strong>对称密钥一旦泄露，攻击者可以签发任意令牌。非对称签名更安全。</li>
+      <li><strong>payload 放密码：</strong>JWT payload 默认可被任何人解码，不要把密钥或密码放进去。</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>自己动手：在线解码 / 校验</h2>
+    <p class="mini">把任意 JWT 粘到下面，点“解码”看看它的 Header、Payload、Signature 三部分。（纯前端浏览器内解码，不上传。）</p>
+    <textarea id="raw" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"></textarea>
+    <div class="actions">
+      <button class="btn" onclick="decodeJwt()">解码</button>
+      <button class="btn" onclick="fillSample()">填入示例</button>
+      <button class="btn" onclick="clearAll()">清空</button>
+    </div>
+    <div class="res" id="res"></div>
+  </div>
+
+  <div class="panel">
+    <h2>速查卡</h2>
+    <div class="grid-2">
+      <div>
+        <div class="badge" style="margin:6px 0"><span class="dot" style="background:var(--ok);box-shadow:0 0 10px var(--ok)"></span>什么时候必须校验 aud</div>
+        <ul class="compact">
+          <li>一个 IdP 给多个服务签发令牌</li>
+          <li>服务可能收到非预期的 token</li>
+          <li>SaaS / 多租户环境</li>
+        </ul>
+        <div class="badge" style="margin:14px 0"><span class="dot" style="background:var(--warn);box-shadow:0 0 10px var(--warn)"></span>什么时候可弱校验</div>
+        <ul class="compact">
+          <li>单一服务、内部系统、测试环境</li>
+          <li>但仍建议严格校验，避免习惯性漏检</li>
+        </ul>
+      </div>
+      <div>
+        <div class="badge" style="margin:6px 0"><span class="dot" style="background:var(--err);box-shadow:0 0 10px var(--err)"></span>高风险：签名验签失败</div>
+        <ul class="compact">
+          <li>直接拒绝，不要继续读取 claims</li>
+          <li>不要返回“哪一部分错了”的细节</li>
+        </ul>
+        <div class="badge" style="margin:14px 0"><span class="dot" style="background:var(--chip2);box-shadow:0 0 10px var(--chip2)"></span>可观察性建议</div>
+        <ul class="compact">
+          <li>记录 iss / aud / sub 的匹配结果</li>
+          <li>记录 exp / nbf / iat 时间关系</li>
+          <li>不要记原始 token</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>OAuth2 / OIDC 里常见的配套概念</h2>
+    <p class="mini">单纯看 JWT payload 经常不够，这些概念来自 OAuth2 / OIDC / IdentityServer4 等协议，和 issuer / audience 一起出现时才容易理解。下面按“客户端是怎么来的、拿到了什么授权、授权能用在什么地方”展开。</p>
+
+    <h3 style="font-size:16px;margin:14px 0 8px;color:#e6edf3">授权类型 Grant</h3>
+    <table>
+      <tr><th>Grant / Flow</th><th>中文</th><th>核心机制</th><th>常见拿到的东西</th></tr>
+      <tr><td><code>authorization_code</code></td><td>授权码模式</td><td class="mini">前端去 IdP 拿 code，后端再用 code 换 token。最常用。</td><td class="mini">access_token + refresh_token</td></tr>
+      <tr><td><code>client_credentials</code></td><td>客户端凭据模式</td><td class="mini">服务对服务，没有用户参与。用 client_id + client_secret 直换 token。</td><td class="mini">access_token（通常没有 refresh_token）</td></tr>
+      <tr><td><code>refresh_token</code></td><td>刷新令牌 / grant</td><td class="mini">用旧的 refresh_token 换新的 access_token，用户无需重新登录。</td><td class="mini">新的 access_token / 可选新的 refresh_token</td></tr>
+      <tr><td><code>password</code></td><td>密码模式</td><td class="mini">直接把用户名密码交给 token endpoint。仅限高度受信任的第一方应用。</td><td class="mini">access_token + refresh_token</td></tr>
+      <tr><td><code>implicit</code></td><td>隐式模式</td><td class="mini">浏览器直接拿 token，历史原因，现在不推荐，很多实现已移除。</td><td class="mini">access_token（无 refresh_token）</td></tr>
+      <tr><td><code>urn:ietf:params:oauth:grant-type:device_code</code></td><td>设备码授权</td><td class="mini">TV / IoT / CLI 等没有键盘输入的场景，先拿 device_code 再轮询。</td><td class="mini">access_token + refresh_token</td></tr>
+      <tr><td><code>token_exchange</code></td><td>令牌交换</td><td class="mini">把一个 token 换成另一个受众/权限的 token（SAML / JWT 互转也常见）。</td><td class="mini">新 access_token</td></tr>
+    </table>
+    <p class="mini">Grant 答案是“我是怎么拿到这个 token 的”，影响 token 里有没有 refresh_token、有没有 offline_access 这类 scope。</p>
+
+    <h3 style="font-size:16px;margin:18px 0 8px;color:#e6edf3">客户端 Client</h3>
+    <p class="mini">Client 是 OAuth2 里的“应用/服务”本体：它向授权服务器请求 token；授权服务器按 Client 的配置决定能不能发、发什么、有效期多长。</p>
+    <div class="kvs">
+      <div class="k">client_id</div>
+      <div class="v">公开标识，用来“我是哪一个应用”。一般写在 token request 的 body 或前端 URL 里。</div>
+
+      <div class="k">client_secret</div>
+      <div class="v">对称密钥，存放于服务端，和 client_id 配合证明“这个请求确实是我发出的”。<br/>常见位置：token endpoint 的 Basic Auth 或 body 里的 <code>client_secret</code> 字段。</div>
+
+      <div class="k">client_assertion</div>
+      <div class="v">用私钥签出的 JWT。用 <code>client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer</code> 发送。<br/>作用：服务对服务时不传 client_secret，而是传一个自签 JWT，更安全（避免 secret 泄露、可做 mTLS / key rotation）。</div>
+
+      <div class="k">client_certificate</div>
+      <div class="v">真正的客户端证书。在 TLS 层做双向认证（mTLS），授权服务器通过客户端证书的 Subject / SAN 识别是哪个 Client。<br/>常见于 Open Banking、FAPI、高敏感内部系统。</div>
+
+      <div class="k">client_secret_post</div>
+      <div class="v">一种把 client_secret 放在 form body 里发出去的方式；和 client_secret_basic（HTTP Basic Auth）并行存在。</div>
+    </div>
+
+    <h3 style="font-size:16px;margin:18px 0 8px;color:#e6edf3">Scope / client_scope</h3>
+    <div class="kvs">
+      <div class="k">scope</div>
+      <div class="v">本次 token 允许的权限范围，用空格分隔（如 <code>openid profile email offline_access</code>）。<br/>服务端拿到 access_token 后，按 <code>scope</code> 判断“这个 token 可以做哪些事情”。</div>
+
+      <div class="k">client_scope</div>
+      <div class="v">这个 Client 在授权服务器上“被允许申请的最大 scope 范围”。<br/>例：某个 Client 配置里只给了 <code>openid api:read</code>，那 token endpoint 最多只能换到这两个 scope，即使业务代码要求 <code>api:write</code> 也会被拒绝。</div>
+    </div>
+    <div class="callout">scope 写在 token 里（aud  eventual）；client_scope 写在服务端配置里。两者交集才是最终有效权限。</div>
+
+    <h3 style="font-size:16px;margin:18px 0 8px;color:#e6edf3">Persisted Grant</h3>
+    <p class="mini">是 IdentityServer4 / Duende 等实现里的概念：<strong>授权不是即时结束，而是被持久化下来</strong>。通常包括 refresh_token 本身，以及它与谁、什么时候、能换多久的有效信息。</p>
+    <div class="kvs">
+      <div class="k">作用</div>
+      <div class="v">当用户不在线时，后续请求仍然可以用 persisted grant 拿到新的 access_token，实现“静默续期”。</div>
+
+      <div class="k">存什么</div>
+      <div class="v">通常记录 <code>subject_id / client_id / creation_time / expiration / scopes / token / type</code>，部分实现还存 DeviceCode、AuthorizationCode 的中间状态。</div>
+
+      <div class="k">与 refresh_token 的关系</div>
+      <div class="v">在 IdentityServer4 里，refresh_token 就是一种 persisted grant。用“把 grant 删掉”来让 token 失效；用 <code>revoke</code> 或删除对应记录来让 refresh_token 作废。</div>
+    </div>
+
+    <div class="callout red">简单区分：grant 是授权类型（authorization_code），persisted grant 是授权结果在服务端的持久化存储。身份令牌里的 claims 表达的是“这段授权说了什么”，服务端数据库里的 persisted grant 记录的是“这段授权现在还有没有效”。</div>
+  </div>
+
+  <div class="panel">
+    <h2>一个完整令牌请求的典型流程</h2>
+    <ol class="compact">
+      <li>Client 带 <code>grant_type</code>、<code>client_id</code>（+ <code>client_secret</code> 或 <code>client_assertion</code>）向 token endpoint 发起请求。</li>
+      <li>token endpoint 校验 Client，再校验 <code>scope</code> 是否在 <code>client_scope</code> 允许范围内。</li>
+      <li>验证通过后，签发 <code>access_token</code>（JWT 格式）以及可选的 <code>refresh_token</code>（persisted grant）。</li>
+      <li>JWT 里通常带 <code>iss</code> = 授权服务器、<code>aud</code> = 资源服务器 / Client、<code>sub</code> = 用户 ID、<code>exp/nbf/iat</code> 等标准 claims。</li>
+      <li>资源服务器拿到 token 后，验签、校验 <code>iss/aud/exp</code>，再按 <code>scope</code> 放行。</li>
+    </ol>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div>
+        <div class="badge"><span class="dot"></span>客户端认证方式选择</div>
+        <ul class="compact">
+          <li>Web 应用 / 后端：优先 <code>client_secret_basic</code> 或 <code>client_assertion</code>。</li>
+          <li>移动端 / SPA：避免放 client_secret；用 PKCE + authorization_code。</li>
+          <li>高合规场景：mTLS + client_certificate。</li>
+          <li>机器对机器：client_credentials + client_secret 或 client_assertion。</li>
+        </ul>
+      </div>
+      <div>
+        <div class="badge"><span class="dot" style="background:var(--err);box-shadow:0 0 10px var(--err)"></span>常见混用</div>
+        <ul class="compact">
+          <li>scope 是申请范围；client_scope 是允许范围；不要只校验客户端、不校验最终 scope。</li>
+          <li>refresh_token 失效即“授权被撤销”，等价于 persisted grant 被删掉。</li>
+          <li>client_assertion 是 JWT，但它不是 access_token，别拿它当资源访问凭据。</li>
+          <li>iss 是签发者；aud 是受众。有些库的 <code>issuer</code> / <code>audience</code> 校验输入必须和配置文件严格匹配。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>继续阅读</h2>
+    <ul class="compact">
+      <li>阮一峰《JSON Web Token 入门教程》中文讲解基础概念和工作方式，适合快速过一遍。</li>
+      <li>jwt.io Introduction：官方对结构、使用方式、安全注意事项的说明。</li>
+      <li>MojoAuth 的 aud 详解：更聚焦“audience 在不同多租户 / 多服务场景中的使用”。</li>
+      <li>RFC 7519：如果需要准确到条款级别，可去 IETF 看标准原文。</li>
+      <li>RFC 6749 / RFC 6750：OAuth2 协议本身；grant / scope / client 定义在这里。</li>
+    </ul>
+    <p class="mini">你这份页面也属于总结向资料，对照标准或库文档做最终校验即可。</p>
+  </div>
+</div>
+
+<script>
+function b64UrlDecode(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';try{return decodeURIComponent(atob(s).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''))}catch(e){return atob(s)}}
+function fmt ts{try{const d=new Date(ts*1000);if(isNaN(d.getTime()))return String(ts);return d.toISOString().replace('T',' ').replace('Z',' UTC')}catch(e){return String(ts)}}
+function decodeJwt(){
+  const raw=document.getElementById('raw').value.trim();
+  const res=document.getElementById('res');
+  if(!raw){res.innerHTML='<div class="line">请先黏贴一段 JWT。</div>';return;}
+  const parts=raw.split('.');
+  if(parts.length<2){res.innerHTML='<div class="line">看起来不像是标准 JWT；标准格式是 <code>Header.Payload.Signature</code>。</div>';return;}
+  let header, payload;
+  try{header=JSON.parse(b64UrlDecode(parts[0]))}catch(e){res.innerHTML='<div class="line">Header 解析失败，可能不是 Base64URL。</div>';return;}
+  try{payload=JSON.parse(b64UrlDecode(parts[1]))}catch(e){res.innerHTML='<div class="line">Payload 解析失败，可能不是 Base64URL。</div>';return;}
+  const toRow=(k,v)=>{if(v===undefined||v===null)return `<tr><td><code>${k}</code></td><td colspan="3">-</td></tr>`;const vals=Array.isArray(v)?v.join(', '):String(v);const iso=k==='exp'||k==='nbf'||k==='iat'?`<div><span class="tag">${vals}</span></div><div class="mini">${fmt(Number(v))}</div>`:`<div class="mono">${escapeHtml(vals)}</div>`;return `<tr><td><code>${k}</code></td><td>${iso}</td><td>${k==='iss'?'<span class="tag warn">签发者</span>':k==='aud'?'<span class="tag ok">受众</span>':k==='sub'?'<span class="tag">主体</span>':k==='exp'?'<span class="tag err">过期</span>':'<span class="tag">claim</span>'}</td></tr>`};
+  const esc=s=>String(s).replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+  const body=Object.keys(payload).map(k=>toRow(k,payload[k])).join('');
+  res.innerHTML=`
+    <div class="line"><strong style="color:#e6edf3">Header</strong> <code>${esc(parts[0])}</code></div>
+    <div class="line"><strong style="color:#e6edf3">Payload（Claims）</strong></div>
+    <table><thead><tr><th>Key</th><th>Value</th><th>识别</th></tr></thead><tbody>${body||'<tr><td colspan="3"><span class="mini">空 Payload</span></td></tr>'}</tbody></table>
+    <div class="line mini">Signature：<code>${esc(parts.slice(2).join('.'))}</code>（浏览器端无法完成真正验签，需在服务端或专用工具中进行。）</div>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]))}
+function fillSample(){
+  const sample='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+  document.getElementById('raw').value=sample;
+  decodeJwt();
+}
+function clearAll(){document.getElementById('raw').value='';document.getElementById('res').innerHTML=''}
+decodeJwt();
+</script>
+</body>
+</html>
